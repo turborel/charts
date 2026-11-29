@@ -51,3 +51,75 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- define "turborel.image" -}}
 {{- printf "%s:%s" .Values.image.repository (default .Chart.AppVersion .Values.image.tag) }}
 {{- end }}
+
+{{/*
+Where the owner's password and the TLS files are mounted, the paths the
+operator mounts them at, so a database moves between the two as it is.
+*/}}
+{{- define "turborel.ownerDir" -}}
+/etc/turborel/owner
+{{- end }}
+
+{{- define "turborel.tlsDir" -}}
+/etc/turborel/tls
+{{- end }}
+
+{{/*
+The Secret the server's certificate is read from: the one tls.existingSecret
+names, or the one cert-manager keeps for the chart's Certificate.
+*/}}
+{{- define "turborel.tlsSecret" -}}
+{{- if .Values.tls.existingSecret }}
+{{- .Values.tls.existingSecret }}
+{{- else }}
+{{- printf "%s-tls" (include "turborel.fullname" .) | trunc 63 | trimSuffix "-" }}
+{{- end }}
+{{- end }}
+
+{{/*
+The Service's DNS names, the certificate's names, and those tls.certManager
+adds.
+*/}}
+{{- define "turborel.dnsNames" -}}
+{{- $name := include "turborel.fullname" . }}
+{{- $namespace := .Release.Namespace -}}
+- {{ $name }}
+- {{ printf "%s.%s" $name $namespace }}
+- {{ printf "%s.%s.svc" $name $namespace }}
+- {{ printf "%s.%s.svc.%s" $name $namespace .Values.clusterDomain }}
+{{- range .Values.tls.certManager.dnsNames }}
+- {{ . }}
+{{- end }}
+{{- end }}
+
+{{/*
+The settings the chart sets from tls, which `settings` may not set too, as
+a value there would undo them.
+*/}}
+{{- define "turborel.ownSettings" -}}
+SERVER.TLS SERVER.TLS_CERTIFICATE SERVER.TLS_KEY SERVER.SCRAM_WITHOUT_TLS
+{{- end }}
+
+{{/*
+Fails the release, saying why, where its values would give a server no one
+can log in to, or one whose password the chart would have to make.
+*/}}
+{{- define "turborel.validate" -}}
+{{- if not .Values.auth.existingSecret }}
+{{- fail "auth.existingSecret is required. Name a Secret with the keys username and password, as the operator's ownerSecret has. The chart makes no password, since one made would change on each upgrade and stay in the release history." }}
+{{- end }}
+{{- if .Values.tls.enabled }}
+{{- if and .Values.tls.existingSecret .Values.tls.certManager.issuerRef }}
+{{- fail "tls.existingSecret and tls.certManager.issuerRef both name a certificate. Give one of them." }}
+{{- end }}
+{{- if not (or .Values.tls.existingSecret .Values.tls.certManager.issuerRef) }}
+{{- fail "TLS is on, so the server needs a certificate. Set tls.existingSecret to a kubernetes.io/tls Secret, or tls.certManager.issuerRef to a cert-manager issuer, or tls.enabled to false to serve plain TCP, where no password is taken." }}
+{{- end }}
+{{- end }}
+{{- $own := splitList " " (include "turborel.ownSettings" .) }}
+{{- range $name, $value := .Values.settings }}
+{{- if has (upper $name) $own }}
+{{- fail (printf "settings.%s is the chart's own, set from tls. Leave it out of settings." $name) }}
+{{- end }}
+{{- end }}
+{{- end }}

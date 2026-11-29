@@ -1,0 +1,13 @@
+# TLS from a certificate cert-manager makes for the Service's names.
+auth:
+  existingSecret: turborel-owner
+tls:
+  certManager:
+    issuerRef:
+      name: turborel-issuer
+      kind: ClusterIssuer
+      group: cert-manager.io
+    dnsNames:
+      - db.example.com
+settings:
+  SERVER.MAX_CONNECTIONS: "200"

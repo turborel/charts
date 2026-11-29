@@ -29,10 +29,12 @@ helm install turborel-operator turborel/turborel-operator \
   --namespace turborel-system --create-namespace
 ```
 
-To run one server directly:
+To run one server directly, given a Secret of its owner's username and
+password and one of its TLS certificate, as its README says:
 
 ```sh
-helm install turborel turborel/turborel --namespace turborel --create-namespace
+helm install turborel turborel/turborel --namespace turborel \
+  --set auth.existingSecret=turborel-owner --set tls.existingSecret=turborel-tls
 ```
 
 Each chart's README says what it installs and the values it takes.

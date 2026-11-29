@@ -3,10 +3,28 @@ turboreld is starting as {{ include "turborel.fullname" . }}-0 in {{ .Release.Na
 It listens in the cluster at
   {{ include "turborel.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}
 
-Connect with the command-line client from your machine:
+The database's owner is the user the Secret {{ .Values.auth.existingSecret }} names,
+made as the server first starts, its password that Secret's too.
+{{- if .Values.tls.enabled }}
+
+Connect with the command-line client from your machine, over TLS, trusting
+the authority that signed the server's certificate, in ca.pem here.
 
   kubectl --namespace {{ .Release.Namespace }} port-forward svc/{{ include "turborel.fullname" . }} 7422:{{ .Values.service.port }}
-  turborel --host 127.0.0.1 --port 7422
+  turborel --host 127.0.0.1 --port 7422 --tls ca.pem \
+    --server-name {{ include "turborel.fullname" . }}.{{ .Release.Namespace }}.svc --user USERNAME --password
+{{- if not .Values.tls.existingSecret }}
 
-Users are managed with `turboreld user` on a database no server holds;
-the manual says how (doc/operator/05-users.md in the turborel repository).
+cert-manager renews the certificate in place. turboreld takes the new one
+as the pod restarts, so restart it after each renewal, or let a reloader
+do it, as the chart's README says.
+{{- end }}
+{{- else }}
+
+TLS is off. turboreld takes no password over plain TCP, and SCRAM over
+plain TCP stays off, so a client of the pod's network cannot log in by
+password. The chart's README says what clients need.
+{{- end }}
+
+The owner manages users in SQL, by CREATE USER and ALTER USER, as the
+manual says (doc/operator/05-users.md in the turborel repository).

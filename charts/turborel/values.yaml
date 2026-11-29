@@ -3,19 +3,71 @@
 # left to a kustomize patch or a values file of your own.
 
 image:
-  # Empty tag uses nightly, the chart's appVersion. Set a commit tag to
-  # pin a tested build.
+  # An empty tag takes the chart's appVersion, the release of Turborel
+  # the chart is made for. Set a commit tag to pin a tested build.
   repository: ghcr.io/turborel/turborel
   tag: ""
-  pullPolicy: Always
+  pullPolicy: IfNotPresent
 
 imagePullSecrets: []
+
+# The database's owner, made its first user as the server first starts
+# over an empty volume. existingSecret is required. It names a Secret in
+# the release's namespace with the keys username and password, the shape
+# the operator's ownerSecret has, so one Secret serves both. The chart
+# never makes a password, as one made would change on each upgrade and
+# stay in the release history. Make the Secret first, with no line end
+# after the username.
+#
+#   kubectl create secret generic turborel-owner \
+#     --from-literal=username=ann --from-literal=password='...'
+#
+# The password is mounted read-only, mode 0400, and read by turboreld
+# --password-file. Once the database has an owner, a change of the Secret
+# changes nothing, and the server logs owner_kept as it starts. Change
+# the owner and passwords in SQL, by ALTER DATABASE OWNER TO and ALTER
+# USER.
+auth:
+  existingSecret: ""
+
+# TLS on the server's port. On by default, as SERVER.TLS=REQUIRED, since
+# turboreld takes a password over TCP only through TLS. The certificate
+# comes from one of these two.
+#
+# existingSecret names a Secret of type kubernetes.io/tls, with tls.crt
+# and tls.key, as the operator's TLS Secret has.
+#
+# certManager.issuerRef names a cert-manager Issuer or ClusterIssuer. The
+# chart then makes a Certificate for the Service's DNS names, and
+# cert-manager keeps it in a Secret of the release's full name and -tls.
+#
+# turboreld reads the certificate as it starts and on SIGHUP, which the
+# chart cannot send, so a renewed certificate is taken when the pod
+# restarts. The README says how.
+#
+# enabled false serves plain TCP. Then no password is taken over TCP, and
+# SCRAM over plain TCP stays off. The README says what clients need.
+tls:
+  enabled: true
+  existingSecret: ""
+  certManager:
+    issuerRef: {}
+      # name: my-issuer
+      # kind: ClusterIssuer
+      # group: cert-manager.io
+    # More DNS names for the certificate, beside the Service's.
+    dnsNames: []
+
+# The cluster's DNS domain, the end of the Service's longest DNS name.
+clusterDomain: cluster.local
 
 # The server's settings, each passed as `--set NAME=VALUE` as turboreld
 # starts and kept with the database. The names are the manual's
 # (doc/appendix/c-settings.md in the turborel repository). SERVER.HOST is
 # 0.0.0.0 already, so the pod's network reaches the server; SERVER.PORT
-# must stay 7422, the port the Service and the probes use.
+# must stay 7422, the port the Service and the probes use. SERVER.TLS,
+# its files and SERVER.SCRAM_WITHOUT_TLS are the chart's, from tls, and
+# are refused here.
 settings: {}
   # SERVER.MAX_CONNECTIONS: "200"
   # SERVER.IDLE_TIMEOUT_MS: "600000"
@@ -51,7 +103,9 @@ resources: {}
 # statements finish for SERVER.SHUTDOWN_TIMEOUT_MS (30 s by default) first.
 terminationGracePeriodSeconds: 60
 
-# The image runs as its nonroot user, 65532, and owns nothing else.
+# The image runs as its nonroot user, 65532, and owns nothing else. The
+# fsGroup lets it read the Secrets mounted for it, which are made the
+# group's, readable by the group and no one else.
 podSecurityContext:
   runAsNonRoot: true
   runAsUser: 65532
@@ -67,6 +121,8 @@ securityContext:
     drop:
       - ALL
 
+# A reloader that restarts pods when a Secret changes is set up here,
+# by the annotation it reads (README, Rotating the certificate).
 podAnnotations: {}
 podLabels: {}
 nodeSelector: {}

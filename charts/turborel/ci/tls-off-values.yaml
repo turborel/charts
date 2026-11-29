@@ -1,0 +1,5 @@
+# Plain TCP, turned off explicitly, where no password is taken over TCP.
+auth:
+  existingSecret: turborel-owner
+tls:
+  enabled: false
