@@ -1,0 +1,25 @@
+{{- if and .Values.tls.enabled .Values.tls.certManager.issuerRef (not .Values.tls.existingSecret) }}
+# The server's certificate, for the Service's DNS names, kept by
+# cert-manager in the Secret the pod mounts. cert-manager renews it in
+# place, and turboreld takes the new one when the pod restarts.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ include "turborel.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "turborel.labels" . | nindent 4 }}
+spec:
+  secretName: {{ include "turborel.tlsSecret" . }}
+  issuerRef:
+    {{- toYaml .Values.tls.certManager.issuerRef | nindent 4 }}
+  dnsNames:
+    {{- include "turborel.dnsNames" . | nindent 4 }}
+  usages:
+    - server auth
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    encoding: PKCS8
+    rotationPolicy: Always
+{{- end }}

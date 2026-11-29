@@ -510,8 +510,9 @@
                 <h2 id="use">Add the <em>repository</em></h2>
                 <div class="box">
 <pre><code>helm repo add turborel https://charts.turborel.com
-helm install turborel turborel/turborel --namespace turborel --create-namespace</code></pre>
-                    <p>The chart runs <code>turboreld</code>, the server, as one StatefulSet with its database on a volume of its own. Its values are in <a href="https://github.com/turborel/charts/tree/main/charts/turborel">charts/turborel</a>, and the manual at <a href="https://turborel.com/docs/">turborel.com/docs</a>.</p>
+helm install turborel turborel/turborel --namespace turborel \
+  --set auth.existingSecret=turborel-owner --set tls.existingSecret=turborel-tls</code></pre>
+                    <p>The chart runs <code>turboreld</code>, the server, as one StatefulSet with its database on a volume of its own, its owner and TLS certificate from Secrets made first. Its values are in <a href="https://github.com/turborel/charts/tree/main/charts/turborel">charts/turborel</a>, and the manual at <a href="https://turborel.com/docs/">turborel.com/docs</a>.</p>
                 </div>
             </section>
 

@@ -1,5 +1,6 @@
-# One turboreld, its database on a volume of its own. One replica: the
+# One turboreld, its database on a volume of its own. One replica, as the
 # chart does not set up replication (REPLICATION.MEMBERS, port 7423).
+{{- include "turborel.validate" . }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -40,11 +41,39 @@ spec:
         - name: turboreld
           image: {{ include "turborel.image" . }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # The owner is made as the run that creates the database starts,
+          # and a database that has one keeps it, so a restart is safe. The
+          # username reaches the arguments from the Secret through the
+          # environment, the password only as a file.
+          env:
+            - name: TURBOREL_OWNER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.auth.existingSecret | quote }}
+                  key: username
           args:
             - --dir
             - /var/lib/turborel/data
+            - --owner
+            - $(TURBOREL_OWNER)
+            - --password-file
+            - {{ include "turborel.ownerDir" . }}/password
             - --set
             - SERVER.HOST=0.0.0.0
+            {{- if .Values.tls.enabled }}
+            - --set
+            - SERVER.TLS=REQUIRED
+            - --set
+            - SERVER.TLS_CERTIFICATE={{ include "turborel.tlsDir" . }}/tls.crt
+            - --set
+            - SERVER.TLS_KEY={{ include "turborel.tlsDir" . }}/tls.key
+            {{- else }}
+            - --set
+            - SERVER.TLS=OFF
+            {{- end }}
+            # Set each start, as settings are kept with the database.
+            - --set
+            - SERVER.SCRAM_WITHOUT_TLS=OFF
             {{- range $name, $value := .Values.settings }}
             - --set
             - {{ printf "%s=%v" $name $value | quote }}
@@ -79,6 +108,36 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/turborel
+            - name: owner
+              mountPath: {{ include "turborel.ownerDir" . }}
+              readOnly: true
+            {{- if .Values.tls.enabled }}
+            - name: tls
+              mountPath: {{ include "turborel.tlsDir" . }}
+              readOnly: true
+            {{- end }}
+      # Mode 0400, the owner alone reading each file. The pod's fsGroup
+      # makes them its group's too, readable by the server and no one
+      # else, as turboreld --password-file asks.
+      volumes:
+        - name: owner
+          secret:
+            secretName: {{ .Values.auth.existingSecret | quote }}
+            defaultMode: 0400
+            items:
+              - key: password
+                path: password
+        {{- if .Values.tls.enabled }}
+        - name: tls
+          secret:
+            secretName: {{ include "turborel.tlsSecret" . | quote }}
+            defaultMode: 0400
+            items:
+              - key: tls.crt
+                path: tls.crt
+              - key: tls.key
+                path: tls.key
+        {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
