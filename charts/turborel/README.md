@@ -20,9 +20,11 @@ helm install turborel turborel/turborel --namespace turborel \
 ```
 
 The image is `ghcr.io/turborel/turborel` at the chart's `appVersion`,
-holding both the server and the command-line client. Set `image.tag` to
-a tested commit tag when you need a fixed build, one whose turboreld
-takes `--owner` with `--dir` and `--password-file`.
+`nightly`, holding both the server and the command-line client. That tag
+moves with each build, so it is pulled `Always`, and a node never runs an
+older nightly it holds. Set `image.tag` to a tested commit tag when you
+need a fixed build, one whose turboreld takes `--owner` with `--dir` and
+`--password-file`.
 
 ## The owner
 
@@ -114,8 +116,8 @@ The settings the chart sets from `tls`, `SERVER.TLS`,
 | Value | Default | Meaning |
 |---|---|---|
 | `image.repository` | `ghcr.io/turborel/turborel` | the published Turborel image |
-| `image.tag` | `""` | its tag; empty takes the chart's `appVersion` |
-| `image.pullPolicy` | `IfNotPresent` | |
+| `image.tag` | `""` | its tag; empty takes `nightly`, the chart's `appVersion` |
+| `image.pullPolicy` | `Always` | as `nightly` moves |
 | `imagePullSecrets` | `[]` | |
 | `auth.existingSecret` | `""`, required | the Secret of the owner's `username` and `password` |
 | `tls.enabled` | `true` | serve TLS, as `SERVER.TLS=REQUIRED` |

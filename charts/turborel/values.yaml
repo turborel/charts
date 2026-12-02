@@ -3,11 +3,13 @@
 # left to a kustomize patch or a values file of your own.
 
 image:
-  # An empty tag takes the chart's appVersion, the release of Turborel
-  # the chart is made for. Set a commit tag to pin a tested build.
+  # An empty tag takes the chart's appVersion, nightly, a tag that moves
+  # with each build. It is pulled Always, so a node never runs an older
+  # nightly it holds, one whose turboreld may lack --owner. Set a commit
+  # tag to pin a tested build, and IfNotPresent with it if you like.
   repository: ghcr.io/turborel/turborel
   tag: ""
-  pullPolicy: IfNotPresent
+  pullPolicy: Always
 
 imagePullSecrets: []
 
