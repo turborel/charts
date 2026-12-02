@@ -3,6 +3,31 @@ entries:
   turborel:
   - apiVersion: v2
     appVersion: nightly
+    created: "2026-12-02T21:30:53.033032621Z"
+    description: Turborel, the relational database written in Rust, served by turboreld
+      on Kubernetes.
+    digest: 01699ef13113db512929519b12aeebded4e5f01b159de12bdc2a3191f30f07c9
+    home: https://turborel.com
+    icon: https://turborel.com/assets/android-chrome-512x512.png
+    keywords:
+    - turborel
+    - database
+    - sql
+    - rust
+    kubeVersion: '>=1.25.0-0'
+    maintainers:
+    - name: bschaatsbergen
+      url: https://github.com/bschaatsbergen
+    name: turborel
+    sources:
+    - https://github.com/turborel/turborel
+    - https://github.com/turborel/charts
+    type: application
+    urls:
+    - https://github.com/turborel/charts/releases/download/turborel-0.1.3/turborel-0.1.3.tgz
+    version: 0.1.3
+  - apiVersion: v2
+    appVersion: nightly
     created: "2026-11-20T00:34:34.214083765Z"
     description: Turborel, the relational database written in Rust, served by turboreld
       on Kubernetes.
@@ -149,4 +174,4 @@ entries:
     urls:
     - https://github.com/turborel/charts/releases/download/turborel-operator-0.1.0/turborel-operator-0.1.0.tgz
     version: 0.1.0
-generated: "2026-11-20T00:34:34.471391134Z"
+generated: "2026-12-02T21:30:53.033053992Z"
